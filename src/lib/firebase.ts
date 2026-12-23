@@ -17,7 +17,6 @@ const config = {
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
 };
 
-export const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? "";
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const USE_EMULATORS = process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
 

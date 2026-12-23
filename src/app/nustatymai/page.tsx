@@ -1,37 +1,15 @@
 "use client";
 
 import { signOut } from "firebase/auth";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button, Card, Stepper } from "@/components/ui";
 import { auth } from "@/lib/firebase";
-import { enablePush, pushState, type PushState } from "@/lib/push";
 import { buildExport, importData, saveSettings, useStore, type ExportFile } from "@/lib/store";
-
-const PUSH_TEXT: Record<PushState, string> = {
-  unsupported: "Šioje naršyklėje pranešimai neveikia.",
-  "needs-home-screen": "iPhone pranešimai veikia tik atidarius programėlę iš pradžios ekrano. Safari: Bendrinti → „Į pradžios ekraną“.",
-  denied: "Pranešimai išjungti. Įjunk juos telefono nustatymuose.",
-  off: "Pranešimai dar neįjungti.",
-  on: "Pranešimai įjungti. 10:00 primins apie baigiančius vaistus, o po 2 val. paklaus „Ar padėjo?“.",
-};
 
 export default function SettingsPage() {
   const store = useStore();
-  const [push, setPush] = useState<PushState | null>(null);
   const [message, setMessage] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    pushState().then(setPush);
-  }, []);
-
-  async function turnOnPush() {
-    try {
-      setPush(await enablePush());
-    } catch (error) {
-      setMessage(`Nepavyko įjungti pranešimų: ${String(error)}`);
-    }
-  }
 
   async function exportJson() {
     const data = buildExport(store);
@@ -63,10 +41,20 @@ export default function SettingsPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Nustatymai</h1>
 
-      <Card className="space-y-3">
-        <p className="font-semibold">Pranešimai</p>
-        {push && <p className="text-sm text-muted">{PUSH_TEXT[push]}</p>}
-        {push === "off" && <Button onClick={turnOnPush}>Įjungti pranešimus</Button>}
+      <Card className="flex items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold">Priminimai el. paštu</p>
+          <p className="text-sm text-muted">
+            Į {store.user?.email}: 10:00, kai baigiasi vaistai, ir „Ar padėjo?“ praėjus 2 val. po vaistų.
+          </p>
+        </div>
+        <input
+          type="checkbox"
+          className="h-6 w-6 accent-[var(--accent)]"
+          checked={store.settings.emailReminders}
+          onChange={(e) => saveSettings({ emailReminders: e.target.checked })}
+          aria-label="Priminimai el. paštu"
+        />
       </Card>
 
       <Card className="flex items-center justify-between gap-3">

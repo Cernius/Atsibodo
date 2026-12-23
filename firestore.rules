@@ -5,21 +5,25 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
-    match /users/{uid} {
-      allow read, write: if signedIn(uid);
+    function ownEmailOnly() {
+      return !('email' in request.resource.data) || request.resource.data.email == request.auth.token.email;
+    }
 
-      match /{document=**} {
+    match /users/{uid} {
+      allow read, delete: if signedIn(uid);
+      allow create, update: if signedIn(uid) && ownEmailOnly();
+
+      match /{collection}/{document=**} {
         allow read, write: if signedIn(uid);
       }
     }
 
-    match /pushQueue/{id} {
+    match /reminders/{id} {
       allow create, update: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'sendAt', 'title', 'body', 'url'])
         && request.resource.data.sendAt is timestamp;
-      allow read: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid);
-      allow delete: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid);
+      allow read, delete: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid);
     }
   }
 }

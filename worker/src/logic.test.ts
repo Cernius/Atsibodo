@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localClock, lowStockDue, lowStockMessage } from "./logic";
+import { buildEmail, localClock, lowStockDue, lowStockMessage } from "./logic";
 
 describe("localClock", () => {
   it("uses Vilnius time in winter (UTC+2)", () => {
@@ -36,5 +36,15 @@ describe("lowStockMessage", () => {
 
   it("lists several medicines", () => {
     expect(lowStockMessage([{ name: "A", count: 1, lowLimit: 3 }, { name: "B", count: 0, lowLimit: 2 }])?.title).toBe("Baigiasi vaistai");
+  });
+});
+
+describe("buildEmail", () => {
+  it("escapes the text and keeps the link", () => {
+    const email = buildEmail("Ar padėjo <Ibuprofenas>?", "Praėjo 2 valandos.", "https://cernius.github.io/Atsibodo/?ivertinti=a1", "Pažymėti");
+    expect(email.subject).toBe("Ar padėjo <Ibuprofenas>?");
+    expect(email.html).toContain("Ar padėjo &lt;Ibuprofenas&gt;?");
+    expect(email.html).toContain('href="https://cernius.github.io/Atsibodo/?ivertinti=a1"');
+    expect(email.text).toContain("Pažymėti: https://cernius.github.io/Atsibodo/?ivertinti=a1");
   });
 });

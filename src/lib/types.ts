@@ -37,6 +37,7 @@ export interface Period {
 
 export interface Settings {
   periodLength: number;
+  emailReminders: boolean;
 }
 
 export const LEVELS: Record<Level, { label: string; emoji: string; cell: string; chip: string }> = {

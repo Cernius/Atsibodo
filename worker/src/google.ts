@@ -1,5 +1,5 @@
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-const SCOPES = "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging";
+const SCOPES = "https://www.googleapis.com/auth/datastore";
 
 let cached: { token: string; expires: number } | null = null;
 
@@ -99,7 +99,7 @@ export class Google {
       method: "POST",
       body: JSON.stringify({
         structuredQuery: {
-          from: [{ collectionId: "pushQueue" }],
+          from: [{ collectionId: "reminders" }],
           where: { fieldFilter: { field: { fieldPath: "sendAt" }, op: "LESS_THAN_OR_EQUAL", value: { timestampValue: now.toISOString() } } },
           limit: 50,
         },
@@ -126,31 +126,5 @@ export class Google {
     });
   }
 
-  async removeToken(userPath: string, token: string): Promise<void> {
-    await this.call(`${this.root}:commit`, {
-      method: "POST",
-      body: JSON.stringify({
-        writes: [
-          {
-            transform: {
-              document: `projects/${this.projectId}/databases/(default)/documents/${userPath}`,
-              fieldTransforms: [{ fieldPath: "pushTokens", removeAllFromArray: { values: [{ stringValue: token }] } }],
-            },
-          },
-        ],
-      }),
-    });
-  }
 
-  async push(token: string, data: Record<string, string>): Promise<"sent" | "gone"> {
-    const response = await fetch(`https://fcm.googleapis.com/v1/projects/${this.projectId}/messages:send`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
-      body: JSON.stringify({ message: { token, data, webpush: { headers: { Urgency: "high", TTL: "86400" } } } }),
-    });
-    if (response.ok) return "sent";
-    const text = await response.text();
-    if (response.status === 404 || text.includes("UNREGISTERED")) return "gone";
-    throw new Error(`FCM ${response.status}: ${text}`);
-  }
 }

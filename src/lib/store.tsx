@@ -33,7 +33,7 @@ interface StoreValue extends Snapshot {
   configured: boolean;
 }
 
-const EMPTY: Snapshot = { headaches: [], meds: [], intakes: [], periods: [], settings: { periodLength: DEFAULT_PERIOD_LENGTH } };
+const EMPTY: Snapshot = { headaches: [], meds: [], intakes: [], periods: [], settings: { periodLength: DEFAULT_PERIOD_LENGTH, emailReminders: true } };
 
 const StoreContext = createContext<StoreValue | null>(null);
 
@@ -78,7 +78,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
       onSnapshot(doc(db, "users", user.uid), (snap) => {
         const value = snap.data() ?? {};
-        setData((prev) => ({ ...prev, settings: { periodLength: Number(value.periodLength ?? DEFAULT_PERIOD_LENGTH) } }));
+        setData((prev) => ({ ...prev, settings: { periodLength: Number(value.periodLength ?? DEFAULT_PERIOD_LENGTH), emailReminders: value.emailReminders !== false } }));
         mark("settings");
       }),
     ];
@@ -158,11 +158,11 @@ export async function addIntake(input: { takenAt: Date; medId: string | null; na
   if (input.medId) batch.update(userDoc("meds", input.medId), { count: increment(-input.amount) });
   const askAt = input.takenAt.getTime() + ASK_AFTER_MS;
   if (askAt > Date.now()) {
-    batch.set(doc(firestore(), "pushQueue", id), {
+    batch.set(doc(firestore(), "reminders", id), {
       uid: uid(),
       sendAt: Timestamp.fromMillis(askAt),
       title: `Ar padėjo ${input.name}?`,
-      body: "Praėjo 2 valandos. Bakstelk ir pažymėk.",
+      body: "Praėjo 2 valandos nuo vaistų. Atidaryk nuorodą ir pažymėk, ar padėjo.",
       url: `${window.location.origin}${BASE_PATH}/?ivertinti=${id}`,
     });
   }
@@ -175,14 +175,14 @@ export async function deleteIntake(intake: Intake, meds: Med[]): Promise<void> {
   if (intake.medId && meds.some((m) => m.id === intake.medId)) {
     batch.update(userDoc("meds", intake.medId), { count: increment(intake.amount) });
   }
-  batch.delete(doc(firestore(), "pushQueue", intake.id));
+  batch.delete(doc(firestore(), "reminders", intake.id));
   await batch.commit();
 }
 
 export async function rateIntake(id: string, helped: Helped): Promise<void> {
   const batch = writeBatch(firestore());
   batch.update(userDoc("intakes", id), { helped });
-  batch.delete(doc(firestore(), "pushQueue", id));
+  batch.delete(doc(firestore(), "reminders", id));
   await batch.commit();
 }
 
@@ -196,6 +196,11 @@ export async function setPeriodLength(period: Period, length: number): Promise<v
 
 export async function deletePeriod(id: string): Promise<void> {
   await deleteDoc(userDoc("periods", id));
+}
+
+export async function rememberEmail(): Promise<void> {
+  const current = auth().currentUser;
+  if (current?.email) await setDoc(doc(firestore(), "users", current.uid), { email: current.email }, { merge: true });
 }
 
 export async function saveSettings(settings: Partial<Settings>): Promise<void> {

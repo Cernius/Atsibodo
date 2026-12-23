@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { refreshPushToken, registerServiceWorker } from "@/lib/push";
-import { StoreProvider, useStore } from "@/lib/store";
+import { rememberEmail, StoreProvider, useStore } from "@/lib/store";
 import { AuthScreen } from "./Login";
 import { RatePrompt } from "./RatePrompt";
 
@@ -29,9 +28,7 @@ function Gate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user) return;
-    registerServiceWorker()
-      .then(() => refreshPushToken())
-      .catch(() => undefined);
+    rememberEmail().catch(() => undefined);
   }, [user]);
 
   if (!configured) {

@@ -35,3 +35,28 @@ export function lowStockMessage(meds: StockItem[]): { title: string; body: strin
     body: `${list}. Užsuk į vaistinę, kol neatsibodo.`,
   };
 }
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+export interface Email {
+  subject: string;
+  text: string;
+  html: string;
+}
+
+export function buildEmail(title: string, body: string, url: string, linkLabel: string): Email {
+  return {
+    subject: title,
+    text: `${body}\n\n${linkLabel}: ${url}\n\nAtsibodo`,
+    html: [
+      `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1c1917">`,
+      `<h2 style="margin:0 0 12px">${escapeHtml(title)}</h2>`,
+      `<p style="margin:0 0 20px;font-size:16px;line-height:1.5">${escapeHtml(body)}</p>`,
+      `<a href="${escapeHtml(url)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:600">${escapeHtml(linkLabel)}</a>`,
+      `<p style="margin:24px 0 0;color:#78716c;font-size:12px">Atsibodo · Priminimus išjungsi programėlės nustatymuose.</p>`,
+      `</div>`,
+    ].join(""),
+  };
+}
