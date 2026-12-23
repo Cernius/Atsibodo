@@ -1,0 +1,10 @@
+name = "atsibodo-push"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+FIREBASE_PROJECT_ID = "your-firebase-project-id"
+APP_URL = "https://cernius.github.io/Atsibodo"
